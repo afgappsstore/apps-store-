@@ -1,0 +1,49 @@
+<!doctype html><html lang="ps" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>APPS STORE</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"></head><body>
+<h1><img src="icon-192.png" alt=""> APPS STORE</h1><p>جوړوونکی: طلامحمدافغان</p><p id="msg"></p>
+<main id="home"><input id="s" placeholder="🔍 لټون" oninput="draw()"><div id="list"></div></main>
+<main id="prof" hidden>
+<section id="auth"><input id="e" type="email" placeholder="Email" dir="ltr"><input id="p" type="password" placeholder="Password"><button onclick="enter(false)">ننوتل</button> <button onclick="enter(true)">نوی حساب</button>
+<div id="otp" hidden><input id="code" inputmode="numeric" placeholder="۶ رقمي کوډ"><button onclick="confirmCode()">تایید</button></div></section>
+<div id="in" hidden>
+<section><b id="who"></b><h2 id="bal" dir="ltr"></h2><button onclick="db.auth.signOut().then(()=>location.reload())">وتل</button></section>
+<section><h3>د اډمین پیغامونه</h3><div id="mail"></div></section>
+<section id="pay"><h3>ډالر اضافه کول (USDT)</h3><p>Binance ID: <b dir="ltr">1163052166</b></p><button onclick="navigator.clipboard.writeText('1163052166').then(()=>say('کاپي شو'))">کاپي</button><input id="tx" placeholder="د معاملې ID" dir="ltr"><button onclick="verify()">تایید</button></section>
+<section><h3>اپلوډ</h3><select id="kind" onchange="$('old').hidden=this.value!=='update'"><option value="upload">نوی — 5$</option><option value="update">Update — 3$</option></select><select id="old" hidden></select>
+<input id="an" placeholder="نوم"><textarea id="ad" placeholder="د اپلیکیشن په اړه"></textarea>APK فایل<input id="file" type="file" accept=".apk">۴ یا ۵ عکسونه<input id="pics" type="file" accept="image/*" multiple><button id="go" onclick="send()">لېږل</button></section>
+<section><h3>زما اپلیکیشنونه</h3><div id="mine"></div></section><section><h3>تادیات</h3><div id="pays"></div></section></div></main>
+<nav><button onclick="tab('home')">اصلي پاڼه</button><button onclick="tab('prof')">پروفایل</button></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script>
+<script>
+let apps=[],uid;
+const tab=t=>{$('home').hidden=t!=='home';$('prof').hidden=t!=='prof'};
+const pic=p=>db.storage.from('shots').getPublicUrl(p).data.publicUrl;
+async function store(){const{data}=await db.from('apps').select('*').eq('kind','upload').eq('status','approved').eq('deleted',false).eq('blocked',false).order('pinned',{ascending:false}).order('id',{ascending:false});
+ if(data)localStorage.setItem('apps',JSON.stringify(data));apps=data||JSON.parse(localStorage.getItem('apps')||'[]');draw()}
+function draw(){const q=$('s').value.toLowerCase();$('list').innerHTML=apps.filter(a=>a.name.toLowerCase().includes(q)).map(a=>`<article><h3>${a.pinned?'📌 ':''}${esc(a.name)} ${a.official?'✔️':''}</h3><p>${esc(a.descr)}</p><div class="sh">${a.shots.map(s=>`<img src="${esc(pic(s))}" alt="">`).join('')}</div><p>ډانلوډ: ${a.downloads}</p><button onclick="get(${a.id})">ډانلوډ</button></article>`).join('')||'<p>اپلیکیشن ونه موندل شو</p>'}
+async function get(id){const a=apps.find(x=>x.id===id);const{data,error}=await db.storage.from('apps').createSignedUrl(a.file_path,300,{download:`app-${id}.apk`});if(error)return say('ډانلوډ ته انټرنېټ پکار دی');
+ let d=localStorage.getItem('dev');if(!d)localStorage.setItem('dev',d=crypto.randomUUID());await db.rpc('dl',{p_id:id,p_device:d});location.href=data.signedUrl}
+async function enter(n){const{data,error}=await login($('e').value,$('p').value,n);if(error)return say(error.message);
+ if(!data.session){$('otp').hidden=false;return say('ایمیل ته کوډ ولېږل شو')}say('');load()}
+async function confirmCode(){const{error}=await db.auth.verifyOtp({email:$('e').value.trim(),token:$('code').value.trim(),type:'email'});if(error)return say('کوډ سم نه دی');say('');load()}
+async function load(){const{data:{session}}=await db.auth.getSession();if(!session)return;uid=session.user.id;
+ const{data:me}=await db.from('profiles').select('*').eq('id',uid).single();if(!me)return;
+ $('auth').hidden=true;$('in').hidden=false;$('who').textContent=me.username+(me.official?' ✔️':'')+(me.blocked?' (بند)':'');$('bal').textContent=+me.balance+' USDT';
+ const q=async t=>(await db.from(t).select('*').eq('user_id',uid).order('id',{ascending:false})).data||[];
+ const m=await q('apps');
+ $('old').innerHTML=m.filter(a=>a.kind==='upload'&&a.status==='approved'&&!a.deleted).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+ $('mine').innerHTML=m.map(a=>`<p>${esc(a.name)} — ${a.kind==='update'?'Update':'نوی'} — ${a.deleted?'حذف':a.blocked?'بند':ST[a.status]}${a.kind==='upload'?` — اپډیټ: ${a.updates}، ډانلوډ: ${a.downloads}`:''}</p>`).join('');
+ $('pays').innerHTML=(await q('payments')).map(r=>`<p dir="ltr">${esc(r.tx_id)} ${r.amount?+r.amount:''} ${ST[r.status]}</p>`).join('');
+ $('mail').innerHTML=(await q('messages')).map(r=>`<p>${esc(r.body)}</p>`).join('')}
+async function verify(){say('ګورو…');const{data,error}=await db.functions.invoke('verify-payment',{body:{tx_id:$('tx').value}});say(error?'ستونزه ده، بیا هڅه وکړئ':data.message);load()}
+async function send(){const f=$('file').files[0],p=[...$('pics').files],n=$('an').value.trim(),d=$('ad').value.trim(),k=$('kind').value;
+ if(!f||!n||!d||p.length<4||p.length>5)return say('نوم، لیکنه، APK او ۴ یا ۵ عکسونه پکار دي');
+ if(k==='update'&&!$('old').value)return say('تایید شوی اپلیکیشن نه لرئ');
+ const{data:me}=await db.from('profiles').select('balance').eq('id',uid).single();if(+me.balance<(k==='upload'?5:3)){$('pay').scrollIntoView();return say('بیلانس کم دی، ډالر اضافه کړئ')}
+ $('go').disabled=true;say('اپلوډ کېږي…');const t=Date.now(),path=`${uid}/${t}.apk`,shots=p.map((x,i)=>`${uid}/${t}-${i}`);
+ let{error}=await db.storage.from('apps').upload(path,f);
+ for(let i=0;i<p.length&&!error;i++)({error}=await db.storage.from('shots').upload(shots[i],p[i],{contentType:p[i].type}));
+ if(!error)({error}=await db.rpc('submit_app',{p_name:n,p_desc:d,p_kind:k,p_path:path,p_shots:shots,p_parent:k==='update'?+$('old').value:null}));
+ $('go').disabled=false;say(error?error.message:'ولېږل شو، تایید ته انتظار');load()}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+store();load()
+</script><script src="i18n.js"></script></body></html>

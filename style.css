@@ -1,0 +1,14 @@
+:root{--g:#0b8f4d;--bg:#f0f2f5;--pn:#fff;--tx:#0b141a;--mu:#667781;--ln:#e3e6e8}
+@media(prefers-color-scheme:dark){:root{--bg:#0b141a;--pn:#111b21;--tx:#e9edef;--mu:#8696a0;--ln:#222d34}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:760px;padding:12px 12px 80px;font:15px/1.45 system-ui,Tahoma,"Noto Naskh Arabic",sans-serif;background:var(--bg);color:var(--tx)}
+input,textarea,select{width:100%;padding:11px 12px;margin:5px 0;border:1px solid var(--ln);border-radius:10px;background:var(--pn);color:inherit;font:inherit}
+button{font:inherit;cursor:pointer;border:0;background:var(--g);color:#fff;padding:9px 15px;margin:4px 0;border-radius:10px;font-weight:600}button.red{background:#d93025}
+section,article{background:var(--pn);border-radius:14px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+h1{color:var(--g);font-size:22px}h1 img{width:44px;vertical-align:middle;border-radius:10px}
+.sh{display:flex;gap:8px;overflow-x:auto}.sh img{height:180px;border-radius:10px}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;justify-content:center;gap:8px;background:var(--pn);border-top:1px solid var(--ln);padding:6px}
+nav.tabs{position:static;justify-content:start;overflow-x:auto;border:0;border-radius:14px}nav.tabs button{background:var(--ln);color:var(--tx);border-radius:20px;white-space:nowrap}nav.tabs button.on{background:var(--g);color:#fff}
+#msg{position:sticky;top:0;background:#222;color:#fff;border-radius:12px;padding:10px 16px;text-align:center}#msg:empty{display:none}
+section.login{max-width:380px;margin:12vh auto;padding:26px;border-radius:18px;text-align:center;border-top:6px solid var(--g)}section.login button{width:100%}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:var(--pn);padding:14px;border-radius:14px}.stat b{font-size:26px;color:var(--g);display:block}
