@@ -2,7 +2,7 @@
 <h1><img src="icon-192.png" alt=""> APPS STORE</h1><p>جوړوونکی: طلامحمدافغان</p><p id="msg"></p>
 <main id="home"><input id="s" placeholder="🔍 لټون" oninput="draw()"><div id="list"></div></main>
 <main id="prof" hidden>
-<section id="auth"><input id="e" type="email" placeholder="Email" dir="ltr"><input id="p" type="password" placeholder="Password"><button onclick="enter(false)">ننوتل</button> <button onclick="enter(true)">نوی حساب</button>
+<section id="auth"><input id="e" type="email" placeholder="Email" dir="ltr"><button onclick="enter()">کوډ راولېږئ</button>
 <div id="otp" hidden><input id="code" inputmode="numeric" placeholder="۶ رقمي کوډ"><button onclick="confirmCode()">تایید</button></div></section>
 <div id="in" hidden>
 <section><b id="who"></b><h2 id="bal" dir="ltr"></h2><button onclick="db.auth.signOut().then(()=>location.reload())">وتل</button></section>
@@ -21,9 +21,10 @@ async function store(){const{data}=await db.from('apps').select('*').eq('kind','
  if(data)localStorage.setItem('apps',JSON.stringify(data));apps=data||JSON.parse(localStorage.getItem('apps')||'[]');draw()}
 function draw(){const q=$('s').value.toLowerCase();$('list').innerHTML=apps.filter(a=>a.name.toLowerCase().includes(q)).map(a=>`<article><h3>${a.pinned?'📌 ':''}${esc(a.name)} ${a.official?'✔️':''}</h3><p>${esc(a.descr)}</p><div class="sh">${a.shots.map(s=>`<img src="${esc(pic(s))}" alt="">`).join('')}</div><p>ډانلوډ: ${a.downloads}</p><button onclick="get(${a.id})">ډانلوډ</button></article>`).join('')||'<p>اپلیکیشن ونه موندل شو</p>'}
 async function get(id){const a=apps.find(x=>x.id===id);const{data,error}=await db.storage.from('apps').createSignedUrl(a.file_path,300,{download:`app-${id}.apk`});if(error)return say('ډانلوډ ته انټرنېټ پکار دی');
- let d=localStorage.getItem('dev');if(!d)localStorage.setItem('dev',d=crypto.randomUUID());await db.rpc('dl',{p_id:id,p_device:d});location.href=data.signedUrl}
-async function enter(n){const{data,error}=await login($('e').value,$('p').value,n);if(error)return say(error.message);
- if(!data.session){$('otp').hidden=false;return say('ایمیل ته کوډ ولېږل شو')}say('');load()}
+ let d=localStorage.getItem('dev');if(!d)localStorage.setItem('dev',d=crypto.randomUUID());await db.rpc('dl',{p_id:id,p_device:d});say('');location.href=data.signedUrl}
+async function enter(){const email=$('e').value.trim();if(!email)return say('ایمیل ولیکئ');
+ const{error}=await db.auth.signInWithOtp({email});if(error)return say(error.message);
+ $('otp').hidden=false;say('ایمیل ته کوډ ولېږل شو')}
 async function confirmCode(){const{error}=await db.auth.verifyOtp({email:$('e').value.trim(),token:$('code').value.trim(),type:'email'});if(error)return say('کوډ سم نه دی');say('');load()}
 async function load(){const{data:{session}}=await db.auth.getSession();if(!session)return;uid=session.user.id;
  const{data:me}=await db.from('profiles').select('*').eq('id',uid).single();if(!me)return;
