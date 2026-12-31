@@ -51,6 +51,7 @@ Object.assign(W,{
 'معامله لا ونه موندل شوه؛ څو دقیقې وروسته بیا هڅه وکړئ':['Not found yet, retry in a few minutes','هنوز پیدا نشد، بعداً تلاش کنید','لم يُعثر عليها بعد','Пока не найдено'],
 'معامله رد شوه':['Transaction rejected','تراکنش رد شد','رُفضت المعاملة','Транзакция отклонена']});
 Object.assign(W,{'کوډ راولېږئ':['Send code','ارسال کد','أرسل الرمز','Получить код'],'ایمیل ولیکئ':['Enter your email','ایمیل را بنویسید','اكتب بريدك','Введите email']});
+Object.assign(W,{'شاته':['Back','بازگشت','رجوع','Назад'],'لینک کاپي':['Copy link','کپی لینک','نسخ الرابط','Копировать ссылку'],'لینک کاپي شو':['Link copied','لینک کپی شد','تم نسخ الرابط','Ссылка скопирована'],'ډانلوډ کړی':['Downloads','دانلودها','التنزيلات','Скачиваний'],'اپلوډ':['Upload','آپلود','رفع','Загрузка']});
 const lang=localStorage.getItem('lang')||'ps';
 const col={en:0,fa:1,prs:1,ar:2,ru:3}[lang];
 const T=s=>{const k=s.trim(),i=k.indexOf(':'),key=W[k]?k:k.slice(0,i);return W[key]&&col!==undefined?s.replace(key,W[key][col]):s};

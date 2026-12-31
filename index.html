@@ -19,7 +19,12 @@ const tab=t=>{$('home').hidden=t!=='home';$('prof').hidden=t!=='prof'};
 const pic=p=>db.storage.from('shots').getPublicUrl(p).data.publicUrl;
 async function store(){const{data}=await db.from('apps').select('*').eq('kind','upload').eq('status','approved').eq('deleted',false).eq('blocked',false).order('pinned',{ascending:false}).order('id',{ascending:false});
  if(data)localStorage.setItem('apps',JSON.stringify(data));apps=data||JSON.parse(localStorage.getItem('apps')||'[]');draw()}
-function draw(){const q=$('s').value.toLowerCase();$('list').innerHTML=apps.filter(a=>a.name.toLowerCase().includes(q)).map(a=>`<article><h3>${a.pinned?'📌 ':''}${esc(a.name)} ${a.official?'✔️':''}</h3><p>${esc(a.descr)}</p><div class="sh">${a.shots.map(s=>`<img src="${esc(pic(s))}" alt="">`).join('')}</div><p>ډانلوډ: ${a.downloads}</p><button onclick="get(${a.id})">ډانلوډ</button></article>`).join('')||'<p>اپلیکیشن ونه موندل شو</p>'}
+let open_=+new URLSearchParams(location.search).get('app')||0;
+function show(id){open_=id;say('');history.replaceState(null,'',id?'?app='+id:location.pathname);draw();scrollTo(0,0)}
+function draw(){const a=apps.find(x=>x.id===open_),q=$('s').value.toLowerCase();$('s').hidden=!!a;
+ if(a){$('list').innerHTML=`<article><button onclick="show(0)">شاته</button><h2>${esc(a.name)} ${a.official?'✔️':''}</h2><div class="sh">${a.shots.map(s=>`<img src="${esc(pic(s))}" alt="">`).join('')}</div><p>${esc(a.descr)}</p><p>ډانلوډ کړی: ${a.downloads}</p><button onclick="get(${a.id})">ډانلوډ</button> <button onclick="link(${a.id})">لینک کاپي</button></article>`;return}
+ $('list').innerHTML='<div class="grid">'+apps.filter(a=>a.name.toLowerCase().includes(q)).map(a=>`<article onclick="show(${a.id})"><img class="cover" src="${esc(pic(a.shots[0]))}" alt=""><b>${a.pinned?'📌 ':''}${esc(a.name)} ${a.official?'✔️':''}</b></article>`).join('')+'</div>'+(apps.length?'':'<p>اپلیکیشن ونه موندل شو</p>')}
+function link(id){navigator.clipboard.writeText(location.origin+location.pathname+'?app='+id).then(()=>say('لینک کاپي شو'))}
 async function get(id){const a=apps.find(x=>x.id===id);const{data,error}=await db.storage.from('apps').createSignedUrl(a.file_path,300,{download:`app-${id}.apk`});if(error)return say('ډانلوډ ته انټرنېټ پکار دی');
  let d=localStorage.getItem('dev');if(!d)localStorage.setItem('dev',d=crypto.randomUUID());await db.rpc('dl',{p_id:id,p_device:d});say('');location.href=data.signedUrl}
 async function enter(){const email=$('e').value.trim();if(!email)return say('ایمیل ولیکئ');
@@ -35,14 +40,14 @@ async function load(){const{data:{session}}=await db.auth.getSession();if(!sessi
  $('mine').innerHTML=m.map(a=>`<p>${esc(a.name)} — ${a.kind==='update'?'Update':'نوی'} — ${a.deleted?'حذف':a.blocked?'بند':ST[a.status]}${a.kind==='upload'?` — اپډیټ: ${a.updates}، ډانلوډ: ${a.downloads}`:''}</p>`).join('');
  $('pays').innerHTML=(await q('payments')).map(r=>`<p dir="ltr">${esc(r.tx_id)} ${r.amount?+r.amount:''} ${ST[r.status]}</p>`).join('');
  $('mail').innerHTML=(await q('messages')).map(r=>`<p>${esc(r.body)}</p>`).join('')}
-async function verify(){say('ګورو…');const{data,error}=await db.functions.invoke('verify-payment',{body:{tx_id:$('tx').value}});say(error?'ستونزه ده، بیا هڅه وکړئ':data.message);load()}
+async function verify(){say('ګورو…');const{data,error}=await db.functions.invoke('verify-payment?forceFunctionRegion=ap-northeast-2',{body:{tx_id:$('tx').value}});say(error?'ستونزه ده، بیا هڅه وکړئ':data.message);load()}
 async function send(){const f=$('file').files[0],p=[...$('pics').files],n=$('an').value.trim(),d=$('ad').value.trim(),k=$('kind').value;
  if(!f||!n||!d||p.length<4||p.length>5)return say('نوم، لیکنه، APK او ۴ یا ۵ عکسونه پکار دي');
  if(k==='update'&&!$('old').value)return say('تایید شوی اپلیکیشن نه لرئ');
  const{data:me}=await db.from('profiles').select('balance').eq('id',uid).single();if(+me.balance<(k==='upload'?5:3)){$('pay').scrollIntoView();return say('بیلانس کم دی، ډالر اضافه کړئ')}
  $('go').disabled=true;say('اپلوډ کېږي…');const t=Date.now(),path=`${uid}/${t}.apk`,shots=p.map((x,i)=>`${uid}/${t}-${i}`);
- let{error}=await db.storage.from('apps').upload(path,f);
- for(let i=0;i<p.length&&!error;i++)({error}=await db.storage.from('shots').upload(shots[i],p[i],{contentType:p[i].type}));
+ let{error}={};const files=[['apps',path,f],...p.map((x,i)=>['shots',shots[i],x])],all=files.reduce((n,x)=>n+x[2].size,0);let sent=0;
+ for(const[bk,pt,fl]of files){({error}=await up(bk,pt,fl,n=>say('اپلوډ: '+Math.floor((sent+n)*100/all)+'٪')));if(error)break;sent+=fl.size}
  if(!error)({error}=await db.rpc('submit_app',{p_name:n,p_desc:d,p_kind:k,p_path:path,p_shots:shots,p_parent:k==='update'?+$('old').value:null}));
  $('go').disabled=false;say(error?error.message:'ولېږل شو، تایید ته انتظار');load()}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');

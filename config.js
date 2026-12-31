@@ -7,3 +7,19 @@ const ST = { pending: "انتظار", approved: "تایید", rejected: "رد" }
 let say = m => $("msg").textContent = m;
 const login = (email, password, isNew) =>
   db.auth[isNew ? "signUp" : "signInWithPassword"]({ email: email.trim(), password });
+
+// upload with a progress percentage (supabase-js has none)
+const up = async (bucket, path, file, onPct) => {
+  const { data: { session } } = await db.auth.getSession();
+  return new Promise(done => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`);
+    x.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
+    x.setRequestHeader('apikey', SUPABASE_ANON_KEY);
+    x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    x.upload.onprogress = e => onPct(e.loaded);
+    x.onload = () => done({ error: x.status < 300 ? null : { message: x.responseText } });
+    x.onerror = () => done({ error: { message: 'network' } });
+    x.send(file);
+  });
+};
