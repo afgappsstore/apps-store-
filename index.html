@@ -3,16 +3,16 @@
 <main id="home"><input id="s" placeholder="🔍 لټون" oninput="draw()"><div id="list"></div></main>
 <main id="prof" hidden>
 <section id="auth"><input id="e" type="email" placeholder="Email" dir="ltr"><button onclick="enter()">کوډ راولېږئ</button>
-<div id="otp" hidden><input id="code" inputmode="numeric" placeholder="۶ رقمي کوډ"><button onclick="confirmCode()">تایید</button></div></section>
+<div id="otp" hidden><input id="code" inputmode="numeric" placeholder="۸ رقمي کوډ"><button onclick="confirmCode()">تایید</button></div></section>
 <div id="in" hidden>
 <section><b id="who"></b><h2 id="bal" dir="ltr"></h2><button onclick="db.auth.signOut().then(()=>location.reload())">وتل</button></section>
 <section><h3>د اډمین پیغامونه</h3><div id="mail"></div></section>
 <section id="pay"><h3>ډالر اضافه کول (USDT)</h3><p>Binance ID: <b dir="ltr">1163052166</b></p><button onclick="navigator.clipboard.writeText('1163052166').then(()=>say('کاپي شو'))">کاپي</button><input id="tx" placeholder="د معاملې ID" dir="ltr"><button onclick="verify()">تایید</button></section>
 <section><h3>اپلوډ</h3><select id="kind" onchange="$('old').hidden=this.value!=='update'"><option value="upload">نوی — 5$</option><option value="update">Update — 3$</option></select><select id="old" hidden></select>
-<input id="an" placeholder="نوم"><textarea id="ad" placeholder="د اپلیکیشن په اړه"></textarea>APK فایل<input id="file" type="file" accept=".apk">۴ یا ۵ عکسونه<input id="pics" type="file" accept="image/*" multiple><button id="go" onclick="send()">لېږل</button></section>
+<input id="an" placeholder="نوم"><textarea id="ad" placeholder="د اپلیکیشن په اړه"></textarea>APK فایل<input id="file" type="file" accept=".apk"><div id="icow" hidden>د اپلیکیشن عکس (آیکون)<input id="ico" type="file" accept="image/*"></div>۴ یا ۵ عکسونه<input id="pics" type="file" accept="image/*" multiple><button id="go" onclick="send()">لېږل</button></section>
 <section><h3>زما اپلیکیشنونه</h3><div id="mine"></div></section><section><h3>تادیات</h3><div id="pays"></div></section></div></main>
 <nav><button onclick="tab('home')">اصلي پاڼه</button><button onclick="tab('prof')">پروفایل</button></nav>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/app-info-parser@1.1.6/dist/app-info-parser.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script>
 <script>
 let apps=[],uid;
 const tab=t=>{$('home').hidden=t!=='home';$('prof').hidden=t!=='prof'};
@@ -22,8 +22,8 @@ async function store(){const{data}=await db.from('apps').select('*').eq('kind','
 let open_=+new URLSearchParams(location.search).get('app')||0;
 function show(id){open_=id;say('');history.replaceState(null,'',id?'?app='+id:location.pathname);draw();scrollTo(0,0)}
 function draw(){const a=apps.find(x=>x.id===open_),q=$('s').value.toLowerCase();$('s').hidden=!!a;
- if(a){$('list').innerHTML=`<article><button onclick="show(0)">شاته</button><h2>${esc(a.name)} ${a.official?'✔️':''}</h2><div class="sh">${a.shots.map(s=>`<img src="${esc(pic(s))}" alt="">`).join('')}</div><p>${esc(a.descr)}</p><p>ډانلوډ کړی: ${a.downloads}</p><button onclick="get(${a.id})">ډانلوډ</button> <button onclick="link(${a.id})">لینک کاپي</button></article>`;return}
- $('list').innerHTML='<div class="grid">'+apps.filter(a=>a.name.toLowerCase().includes(q)).map(a=>`<article onclick="show(${a.id})"><img class="cover" src="${esc(pic(a.shots[0]))}" alt=""><b>${a.pinned?'📌 ':''}${esc(a.name)} ${a.official?'✔️':''}</b></article>`).join('')+'</div>'+(apps.length?'':'<p>اپلیکیشن ونه موندل شو</p>')}
+ if(a){$('list').innerHTML=`<article><button onclick="show(0)">شاته</button><br><img class="logo" src="${esc(pic(a.file_path+'.icon'))}" alt="" onerror="this.remove()"><h2>${esc(a.name)} ${a.official?'✔️':''}</h2><div class="sh">${a.shots.map(s=>`<img src="${esc(pic(s))}" alt="">`).join('')}</div><p>${esc(a.descr)}</p><p>ډانلوډ کړی: ${a.downloads}</p><button onclick="get(${a.id})">ډانلوډ</button> <button onclick="link(${a.id})">لینک کاپي</button></article>`;return}
+ $('list').innerHTML='<div class="grid">'+apps.filter(a=>a.name.toLowerCase().includes(q)).map(a=>`<article onclick="show(${a.id})"><img class="cover" src="${esc(pic(a.file_path+'.icon'))}" onerror="this.onerror=null;this.src='icon-192.png'" alt=""><b>${a.pinned?'📌 ':''}${esc(a.name)} ${a.official?'✔️':''}</b></article>`).join('')+'</div>'+(apps.length?'':'<p>اپلیکیشن ونه موندل شو</p>')}
 function link(id){navigator.clipboard.writeText(location.origin+location.pathname+'?app='+id).then(()=>say('لینک کاپي شو'))}
 async function get(id){const a=apps.find(x=>x.id===id);const{data,error}=await db.storage.from('apps').createSignedUrl(a.file_path,300,{download:`app-${id}.apk`});if(error)return say('ډانلوډ ته انټرنېټ پکار دی');
  let d=localStorage.getItem('dev');if(!d)localStorage.setItem('dev',d=crypto.randomUUID());await db.rpc('dl',{p_id:id,p_device:d});say('');location.href=data.signedUrl}
@@ -41,12 +41,23 @@ async function load(){const{data:{session}}=await db.auth.getSession();if(!sessi
  $('pays').innerHTML=(await q('payments')).map(r=>`<p dir="ltr">${esc(r.tx_id)} ${r.amount?+r.amount:''} ${ST[r.status]}</p>`).join('');
  $('mail').innerHTML=(await q('messages')).map(r=>`<p>${esc(r.body)}</p>`).join('')}
 async function verify(){say('ګورو…');const{data,error}=await db.functions.invoke('verify-payment?forceFunctionRegion=ap-northeast-2',{body:{tx_id:$('tx').value}});say(error?'ستونزه ده، بیا هڅه وکړئ':data.message);load()}
+// read the icon out of the APK; null if the APK has no usable image icon
+async function apkIcon(f) {
+  try {
+    const r = await new AppInfoParser(f).parse();
+    const b = await (await fetch(r.icon)).blob();
+    await createImageBitmap(b);
+    return b;
+  } catch { return null; }
+}
 async function send(){const f=$('file').files[0],p=[...$('pics').files],n=$('an').value.trim(),d=$('ad').value.trim(),k=$('kind').value;
- if(!f||!n||!d||p.length<4||p.length>5)return say('نوم، لیکنه، APK او ۴ یا ۵ عکسونه پکار دي');
+ if(!f||!n||!d||p.length<4||p.length>5)return say('نوم، لیکنه، آیکون، APK او ۴ یا ۵ عکسونه پکار دي');
  if(k==='update'&&!$('old').value)return say('تایید شوی اپلیکیشن نه لرئ');
  const{data:me}=await db.from('profiles').select('balance').eq('id',uid).single();if(+me.balance<(k==='upload'?5:3)){$('pay').scrollIntoView();return say('بیلانس کم دی، ډالر اضافه کړئ')}
  $('go').disabled=true;say('اپلوډ کېږي…');const t=Date.now(),path=`${uid}/${t}.apk`,shots=p.map((x,i)=>`${uid}/${t}-${i}`);
- let{error}={};const files=[['apps',path,f],...p.map((x,i)=>['shots',shots[i],x])],all=files.reduce((n,x)=>n+x[2].size,0);let sent=0;
+ say('انتظار وکړئ…');const ic=$('ico').files[0]||await apkIcon(f);
+ if(!ic){$('go').disabled=false;$('icow').hidden=false;return say('له APK آیکون ونه ایستل شو، عکس وټاکئ')}
+ let{error}={};const files=[['apps',path,f],['shots',path+'.icon',ic],...p.map((x,i)=>['shots',shots[i],x])],all=files.reduce((n,x)=>n+x[2].size,0);let sent=0;
  for(const[bk,pt,fl]of files){({error}=await up(bk,pt,fl,n=>say('اپلوډ: '+Math.floor((sent+n)*100/all)+'٪')));if(error)break;sent+=fl.size}
  if(!error)({error}=await db.rpc('submit_app',{p_name:n,p_desc:d,p_kind:k,p_path:path,p_shots:shots,p_parent:k==='update'?+$('old').value:null}));
  $('go').disabled=false;say(error?error.message:'ولېږل شو، تایید ته انتظار');load()}
